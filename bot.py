@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 import os
 import json
 import random
+import asyncio
 import threading
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from telegram import Update
@@ -166,10 +167,14 @@ async def dice(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await update.message.reply_text(f"Тихо тихо куда ты летишь, жди💋\nДо конца КД осталось: {left} сек.")
             return
     user["last_dice"] = now.isoformat()
+    save_data()
 
-    # Отправляем нативную анимацию кубика Telegram
+    # Отправляем анимацию кубика
     dice_msg = await update.message.reply_dice(emoji="🎲")
     roll = dice_msg.dice.value
+
+    # Ждём, пока анимация закончится (примерно 3 секунды)
+    await asyncio.sleep(3)
 
     if roll > 3:
         user["balance"] += 3
