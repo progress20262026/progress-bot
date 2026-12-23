@@ -6,8 +6,13 @@ from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes
 
 TOKEN = os.environ.get("BOT_TOKEN")
+
+# Первый период (до 30 декабря 11:32)
 START = datetime(2026, 12, 1, 0, 0, 0)
 END   = datetime(2026, 12, 30, 11, 32, 0)
+
+# Второй период (встречаемся с 12 мая 2026)
+TOGETHER_START = datetime(2026, 5, 12, 0, 0, 0)
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -40,10 +45,31 @@ async def progress(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
     await update.message.reply_text(text)
 
+async def together(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    now = datetime.utcnow() + timedelta(hours=4)
+    delta = now - TOGETHER_START
+    if delta.total_seconds() < 0:
+        text = "Вы ещё не начали встречаться."
+    else:
+        days = delta.days
+        hours, rem = divmod(delta.seconds, 3600)
+        minutes, seconds = divmod(rem, 60)
+        year_total = 365 * 24 * 3600
+        percent = min(delta.total_seconds() / year_total * 100, 100)
+        text = (
+            f"💕 Вы вместе с 12 мая 2026 года\n"
+            f"Прошло: {days} д. {hours} ч. {minutes} мин.\n"
+            f"Это {percent:.2f}% от первого года вместе\n"
+            f"Сейчас: {now.strftime('%d.%m.%Y %H:%M')}\n\n"
+            f"Витуля ты всегда у меня в сердце❤️"
+        )
+    await update.message.reply_text(text)
+
 def main():
     threading.Thread(target=run_web, daemon=True).start()
     app = Application.builder().token(TOKEN).build()
     app.add_handler(CommandHandler("progress", progress))
+    app.add_handler(CommandHandler("together", together))
     app.run_polling()
 
 if __name__ == "__main__":
