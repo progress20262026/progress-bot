@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 import os
 import threading
 from http.server import HTTPServer, BaseHTTPRequestHandler
@@ -22,7 +22,7 @@ def run_web():
     HTTPServer(("0.0.0.0", port), Handler).serve_forever()
 
 async def progress(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    now = datetime.now()
+    now = datetime.utcnow() + timedelta(hours=4)
     total = (END - START).total_seconds()
     passed = (now - START).total_seconds()
     if passed < 0:
@@ -35,7 +35,8 @@ async def progress(update: Update, context: ContextTypes.DEFAULT_TYPE):
         text = (
             f"Прошло: {percent:.2f}%\n"
             f"Осталось: {left:.2f}%\n"
-            f"Сейчас: {now.strftime('%d.%m.%Y %H:%M')}"
+            f"Сейчас: {now.strftime('%d.%m.%Y %H:%M')}\n\n"
+            f"Эльдар любит сильнее Витулю❤️"
         )
     await update.message.reply_text(text)
 
