@@ -41,7 +41,7 @@ async def progress(update: Update, context: ContextTypes.DEFAULT_TYPE):
             f"Прошло: {percent:.2f}%\n"
             f"Осталось: {left:.2f}%\n"
             f"Сейчас: {now.strftime('%d.%m.%Y %H:%M')}\n\n"
-            f"Эльдар любит сильнее Витулю❤️"
+            f"Виталя я тебя люблю сильно, но ты не сильнее, точно💋"
         )
     await update.message.reply_text(text)
 
