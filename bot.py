@@ -198,29 +198,23 @@ async def coin(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(f"Тихо тихо куда ты летишь, жди💋\nДо конца КД осталось: {left} сек.")
         return
     set_cooldown(user)
-
     result = random.choice(["орел", "решка"])
-
     if result == "орел":
         photo_path = "IMG_8069.png"
     else:
         photo_path = "IMG_8070.png"
-
     try:
         with open(photo_path, "rb") as f:
             await update.message.reply_photo(photo=f)
     except FileNotFoundError:
         await update.message.reply_text("Картинка не найдена, но вот результат:")
-
     await asyncio.sleep(1.5)
-
     if result == "орел":
         user["balance"] += 3
         text = "Орёл — победа! Ты получаешь +3 права любить сильнее ❤️"
     else:
         user["balance"] = max(0, user["balance"] - 10)
         text = "Решка — проигрыш. Ты теряешь 10 прав любить сильнее 💔"
-
     save_data()
     await update.message.reply_text(f"{text}\nТеперь у тебя {user['balance']} прав на любить сильнее.")
 
@@ -241,6 +235,22 @@ async def roulette(update: Update, context: ContextTypes.DEFAULT_TYPE):
     save_data()
     await update.message.reply_text(f"{text}\nТеперь у тебя {user['balance']} прав на любить сильнее.")
 
+async def level(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    now = datetime.utcnow() + timedelta(hours=4)
+    delta = now - TOGETHER_START
+    if delta.total_seconds() < 0:
+        await update.message.reply_text("Вы ещё не начали встречаться.")
+        return
+    days = delta.days
+    level_num = days // 100 + 1
+    next_level_days = level_num * 100
+    left_days = next_level_days - days
+    await update.message.reply_text(
+        f"❤️ Уровень ваших отношений: {level_num}\n"
+        f"Вы вместе уже {days} дней.\n"
+        f"До следующего уровня осталось: {left_days} дней 💋"
+    )
+
 async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = (
         "❤️ Команды бота:\n\n"
@@ -253,7 +263,8 @@ async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "/daily — ежедневный бонус\n"
         "/dice — кубик\n"
         "/coin — монетка\n"
-        "/roulette — рулетка"
+        "/roulette — рулетка\n"
+        "/level — уровень отношений"
     )
     await update.message.reply_text(text)
 
@@ -271,6 +282,7 @@ def main():
     app.add_handler(CommandHandler("dice", dice))
     app.add_handler(CommandHandler("coin", coin))
     app.add_handler(CommandHandler("roulette", roulette))
+    app.add_handler(CommandHandler("level", level))
     app.add_handler(CommandHandler("help", help_cmd))
     app.run_polling()
 
