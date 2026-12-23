@@ -3,7 +3,6 @@ import os
 import json
 import random
 import threading
-import time
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes
@@ -167,11 +166,11 @@ async def dice(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await update.message.reply_text(f"Тихо тихо куда ты летишь, жди💋\nДо конца КД осталось: {left} сек.")
             return
     user["last_dice"] = now.isoformat()
-    msg = await update.message.reply_text("🎲 Кубик крутится...")
-    await asyncio.sleep(1.0)
-    await msg.edit_text("🎲 Кубик крутится... 🎲")
-    await asyncio.sleep(1.0)
-    roll = random.randint(1, 6)
+
+    # Отправляем нативную анимацию кубика Telegram
+    dice_msg = await update.message.reply_dice(emoji="🎲")
+    roll = dice_msg.dice.value
+
     if roll > 3:
         user["balance"] += 3
         result = f"🎲 Выпало {roll} — победа! Ты получаешь +3 поцелуя 💋"
@@ -180,8 +179,9 @@ async def dice(update: Update, context: ContextTypes.DEFAULT_TYPE):
         result = f"🎲 Выпало {roll} — проигрыш. Ты теряешь 10 поцелуев 💔"
     else:
         result = "🎲 Выпало 3 — ничья. Ничего не меняется 🤝"
+
     save_data()
-    await msg.edit_text(
+    await update.message.reply_text(
         f"{result}\n"
         f"Теперь у тебя {user['balance']} поцелуев."
     )
