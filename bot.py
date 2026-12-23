@@ -39,6 +39,13 @@ COMPLIMENTS = [
     "Витуля, ты — лучшая девушка в мире 💋",
 ]
 
+USERS = {}
+
+def get_user(user_id):
+    if user_id not in USERS:
+        USERS[user_id] = {"balance": 0, "last_daily": None}
+    return USERS[user_id]
+
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
@@ -112,6 +119,41 @@ async def love(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def compliment(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(random.choice(COMPLIMENTS))
 
+async def balance(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = get_user(update.effective_user.id)
+    await update.message.reply_text(f"У тебя {user['balance']} поцелуев 💋")
+
+async def daily(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = get_user(update.effective_user.id)
+    today = (datetime.utcnow() + timedelta(hours=4)).date()
+    if user["last_daily"] == today:
+        await update.message.reply_text("Ты уже получал сегодняшний бонус 💋 Приходи завтра.")
+        return
+    user["balance"] += 5
+    user["last_daily"] = today
+    await update.message.reply_text(
+        f"Ежедневный бонус: +5 поцелуев 💋\n"
+        f"Теперь у тебя {user['balance']} поцелуев."
+    )
+
+async def dice(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = get_user(update.effective_user.id)
+    roll = random.randint(1, 6)
+    if roll > 3:
+        reward = roll
+        user["balance"] += reward
+        result = f"🎲 Выпало {roll} — победа! Ты получаешь +{reward} поцелуев 💋"
+    elif roll < 3:
+        loss = roll
+        user["balance"] = max(0, user["balance"] - loss)
+        result = f"🎲 Выпало {roll} — проигрыш. Ты теряешь {loss} поцелуев 💔"
+    else:
+        result = "🎲 Выпало 3 — ничья. Ничего не меняется 🤝"
+    await update.message.reply_text(
+        f"{result}\n"
+        f"Теперь у тебя {user['balance']} поцелуев."
+    )
+
 def main():
     threading.Thread(target=run_web, daemon=True).start()
     app = Application.builder().token(TOKEN).build()
@@ -120,6 +162,9 @@ def main():
     app.add_handler(CommandHandler("kiss", kiss))
     app.add_handler(CommandHandler("love", love))
     app.add_handler(CommandHandler("compliment", compliment))
+    app.add_handler(CommandHandler("balance", balance))
+    app.add_handler(CommandHandler("daily", daily))
+    app.add_handler(CommandHandler("dice", dice))
     app.run_polling()
 
 if __name__ == "__main__":
