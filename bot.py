@@ -199,10 +199,7 @@ async def coin(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     set_cooldown(user)
     result = random.choice(["орел", "решка"])
-    if result == "орел":
-        photo_path = "IMG_8069.png"
-    else:
-        photo_path = "IMG_8070.png"
+    photo_path = "IMG_8069.png" if result == "орел" else "IMG_8070.png"
     try:
         with open(photo_path, "rb") as f:
             await update.message.reply_photo(photo=f)
@@ -251,10 +248,26 @@ async def level(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"До следующего уровня осталось: {left_days} дней 💋"
     )
 
+async def meet(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    now = datetime.utcnow() + timedelta(hours=4)
+    delta = END - now
+    if delta.total_seconds() <= 0:
+        await update.message.reply_text("Встреча уже состоялась! ❤️")
+        return
+    days = delta.days
+    hours, rem = divmod(delta.seconds, 3600)
+    minutes, seconds = divmod(rem, 60)
+    await update.message.reply_text(
+        f"⏳ До встречи 30 декабря 11:32 осталось:\n"
+        f"{days} д. {hours} ч. {minutes} мин.\n\n"
+        f"Жду не дождусь 💋"
+    )
+
 async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = (
         "❤️ Команды бота:\n\n"
         "/progress — проценты до 30 декабря\n"
+        "/meet — сколько осталось до встречи\n"
         "/together — сколько вы вместе\n"
         "/kiss — первый поцелуй\n"
         "/love — милая фраза\n"
@@ -273,6 +286,7 @@ def main():
     threading.Thread(target=run_web, daemon=True).start()
     app = Application.builder().token(TOKEN).build()
     app.add_handler(CommandHandler("progress", progress))
+    app.add_handler(CommandHandler("meet", meet))
     app.add_handler(CommandHandler("together", together))
     app.add_handler(CommandHandler("kiss", kiss))
     app.add_handler(CommandHandler("love", love))
