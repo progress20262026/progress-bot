@@ -3,6 +3,7 @@ import os
 import json
 import random
 import threading
+import time
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes
@@ -161,10 +162,15 @@ async def dice(update: Update, context: ContextTypes.DEFAULT_TYPE):
     now = datetime.utcnow()
     if user.get("last_dice"):
         last = datetime.fromisoformat(user["last_dice"])
-        if (now - last).total_seconds() < 10:
-            await update.message.reply_text("Тихо тихо куда ты летишь, жди💋")
+        left = 10 - int((now - last).total_seconds())
+        if left > 0:
+            await update.message.reply_text(f"Тихо тихо куда ты летишь, жди💋\nДо конца КД осталось: {left} сек.")
             return
     user["last_dice"] = now.isoformat()
+    msg = await update.message.reply_text("🎲 Кубик крутится...")
+    await asyncio.sleep(1.0)
+    await msg.edit_text("🎲 Кубик крутится... 🎲")
+    await asyncio.sleep(1.0)
     roll = random.randint(1, 6)
     if roll > 3:
         user["balance"] += 3
@@ -175,7 +181,7 @@ async def dice(update: Update, context: ContextTypes.DEFAULT_TYPE):
     else:
         result = "🎲 Выпало 3 — ничья. Ничего не меняется 🤝"
     save_data()
-    await update.message.reply_text(
+    await msg.edit_text(
         f"{result}\n"
         f"Теперь у тебя {user['balance']} поцелуев."
     )
