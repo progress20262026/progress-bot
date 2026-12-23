@@ -198,13 +198,29 @@ async def coin(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(f"Тихо тихо куда ты летишь, жди💋\nДо конца КД осталось: {left} сек.")
         return
     set_cooldown(user)
-    result = random.choice(["орёл", "решка"])
-    if result == "орёл":
+
+    result = random.choice(["орел", "решка"])
+
+    if result == "орел":
+        photo_path = "IMG_8069.png"
+    else:
+        photo_path = "IMG_8070.png"
+
+    try:
+        with open(photo_path, "rb") as f:
+            await update.message.reply_photo(photo=f)
+    except FileNotFoundError:
+        await update.message.reply_text("Картинка не найдена, но вот результат:")
+
+    await asyncio.sleep(1.5)
+
+    if result == "орел":
         user["balance"] += 3
-        text = "🪙 Орёл — победа! Ты получаешь +3 права любить сильнее ❤️"
+        text = "Орёл — победа! Ты получаешь +3 права любить сильнее ❤️"
     else:
         user["balance"] = max(0, user["balance"] - 10)
-        text = "🪙 Решка — проигрыш. Ты теряешь 10 прав любить сильнее 💔"
+        text = "Решка — проигрыш. Ты теряешь 10 прав любить сильнее 💔"
+
     save_data()
     await update.message.reply_text(f"{text}\nТеперь у тебя {user['balance']} прав на любить сильнее.")
 
