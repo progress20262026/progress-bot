@@ -7,12 +7,10 @@ from telegram.ext import Application, CommandHandler, ContextTypes
 
 TOKEN = os.environ.get("BOT_TOKEN")
 
-# Первый период (до 30 декабря 11:32)
 START = datetime(2026, 12, 1, 0, 0, 0)
 END   = datetime(2026, 12, 30, 11, 32, 0)
-
-# Второй период (встречаемся с 12 мая 2026)
 TOGETHER_START = datetime(2026, 5, 12, 0, 0, 0)
+KISS_START = datetime(2026, 7, 3, 0, 0, 0)
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -41,7 +39,7 @@ async def progress(update: Update, context: ContextTypes.DEFAULT_TYPE):
             f"Прошло: {percent:.2f}%\n"
             f"Осталось: {left:.2f}%\n"
             f"Сейчас: {now.strftime('%d.%m.%Y %H:%M')}\n\n"
-            f"Виталя я тебя люблю сильно, но ты не сильнее, точно💋"
+            f"Любовь у нас одинаковая, угу💋"
         )
     await update.message.reply_text(text)
 
@@ -65,11 +63,28 @@ async def together(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
     await update.message.reply_text(text)
 
+async def kiss(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    now = datetime.utcnow() + timedelta(hours=4)
+    delta = now - KISS_START
+    if delta.total_seconds() < 0:
+        text = "Первый поцелуй ещё впереди 🥹"
+    else:
+        days = delta.days
+        hours, rem = divmod(delta.seconds, 3600)
+        minutes, seconds = divmod(rem, 60)
+        text = (
+            f"Наш первый поцелуй был 3 июля, и это был лучший день🥹\n"
+            f"Прошло: {days} д. {hours} ч. {minutes} мин.\n"
+            f"Сейчас: {now.strftime('%d.%m.%Y %H:%M')}"
+        )
+    await update.message.reply_text(text)
+
 def main():
     threading.Thread(target=run_web, daemon=True).start()
     app = Application.builder().token(TOKEN).build()
     app.add_handler(CommandHandler("progress", progress))
     app.add_handler(CommandHandler("together", together))
+    app.add_handler(CommandHandler("kiss", kiss))
     app.run_polling()
 
 if __name__ == "__main__":
