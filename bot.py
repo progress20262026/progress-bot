@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta
 import os
+import json
 import random
 import threading
 from http.server import HTTPServer, BaseHTTPRequestHandler
@@ -7,6 +8,7 @@ from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes
 
 TOKEN = os.environ.get("BOT_TOKEN")
+DATA_FILE = "data.json"
 
 START = datetime(2026, 12, 1, 0, 0, 0)
 END   = datetime(2026, 12, 30, 11, 32, 0)
@@ -41,9 +43,26 @@ COMPLIMENTS = [
 
 USERS = {}
 
+def load_data():
+    global USERS
+    try:
+        with open(DATA_FILE, "r", encoding="utf-8") as f:
+            raw = json.load(f)
+        USERS = {int(k): v for k, v in raw.items()}
+    except Exception:
+        USERS = {}
+
+def save_data():
+    try:
+        with open(DATA_FILE, "w", encoding="utf-8") as f:
+            json.dump({str(k): v for k, v in USERS.items()}, f, ensure_ascii=False)
+    except Exception:
+        pass
+
 def get_user(user_id):
     if user_id not in USERS:
-        USERS[user_id] = {"balance": 0, "last_daily": None}
+        USERS[user_id] = {"balance": 0, "last_daily": None, "last_dice": None}
+        save_data()
     return USERS[user_id]
 
 class Handler(BaseHTTPRequestHandler):
@@ -125,12 +144,13 @@ async def balance(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def daily(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = get_user(update.effective_user.id)
-    today = (datetime.utcnow() + timedelta(hours=4)).date()
-    if user["last_daily"] == today:
+    today = (datetime.utcnow() + timedelta(hours=4)).date().isoformat()
+    if user.get("last_daily") == today:
         await update.message.reply_text("Ты уже получал сегодняшний бонус 💋 Приходи завтра.")
         return
     user["balance"] += 5
     user["last_daily"] = today
+    save_data()
     await update.message.reply_text(
         f"Ежедневный бонус: +5 поцелуев 💋\n"
         f"Теперь у тебя {user['balance']} поцелуев."
@@ -138,6 +158,13 @@ async def daily(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def dice(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = get_user(update.effective_user.id)
+    now = datetime.utcnow()
+    if user.get("last_dice"):
+        last = datetime.fromisoformat(user["last_dice"])
+        if (now - last).total_seconds() < 10:
+            await update.message.reply_text("Тихо тихо куда ты летишь, жди💋")
+            return
+    user["last_dice"] = now.isoformat()
     roll = random.randint(1, 6)
     if roll > 3:
         user["balance"] += 3
@@ -147,12 +174,14 @@ async def dice(update: Update, context: ContextTypes.DEFAULT_TYPE):
         result = f"🎲 Выпало {roll} — проигрыш. Ты теряешь 10 поцелуев 💔"
     else:
         result = "🎲 Выпало 3 — ничья. Ничего не меняется 🤝"
+    save_data()
     await update.message.reply_text(
         f"{result}\n"
         f"Теперь у тебя {user['balance']} поцелуев."
     )
 
 def main():
+    load_data()
     threading.Thread(target=run_web, daemon=True).start()
     app = Application.builder().token(TOKEN).build()
     app.add_handler(CommandHandler("progress", progress))
