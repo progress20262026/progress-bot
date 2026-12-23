@@ -62,9 +62,22 @@ def save_data():
 
 def get_user(user_id):
     if user_id not in USERS:
-        USERS[user_id] = {"balance": 0, "last_daily": None, "last_dice": None}
+        USERS[user_id] = {"balance": 0, "last_daily": None, "last_game": None}
         save_data()
     return USERS[user_id]
+
+def check_cooldown(user):
+    now = datetime.utcnow()
+    if user.get("last_game"):
+        last = datetime.fromisoformat(user["last_game"])
+        left = 10 - int((now - last).total_seconds())
+        if left > 0:
+            return left
+    return 0
+
+def set_cooldown(user):
+    user["last_game"] = datetime.utcnow().isoformat()
+    save_data()
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -159,15 +172,11 @@ async def daily(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def dice(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = get_user(update.effective_user.id)
-    now = datetime.utcnow()
-    if user.get("last_dice"):
-        last = datetime.fromisoformat(user["last_dice"])
-        left = 10 - int((now - last).total_seconds())
-        if left > 0:
-            await update.message.reply_text(f"Тихо тихо куда ты летишь, жди💋\nДо конца КД осталось: {left} сек.")
-            return
-    user["last_dice"] = now.isoformat()
-    save_data()
+    left = check_cooldown(user)
+    if left > 0:
+        await update.message.reply_text(f"Тихо тихо куда ты летишь, жди💋\nДо конца КД осталось: {left} сек.")
+        return
+    set_cooldown(user)
     dice_msg = await update.message.reply_dice(emoji="🎲")
     roll = dice_msg.dice.value
     await asyncio.sleep(3)
@@ -184,38 +193,28 @@ async def dice(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def coin(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = get_user(update.effective_user.id)
-    now = datetime.utcnow()
-    if user.get("last_coin"):
-        last = datetime.fromisoformat(user["last_coin"])
-        left = 10 - int((now - last).total_seconds())
-        if left > 0:
-            await update.message.reply_text(f"Тихо тихо куда ты летишь, жди💋\nДо конца КД осталось: {left} сек.")
-            return
-    user["last_coin"] = now.isoformat()
-    save_data()
-    coin_msg = await update.message.reply_dice(emoji="🪙")
-    result = coin_msg.dice.value
-    if result >= 4:
+    left = check_cooldown(user)
+    if left > 0:
+        await update.message.reply_text(f"Тихо тихо куда ты летишь, жди💋\nДо конца КД осталось: {left} сек.")
+        return
+    set_cooldown(user)
+    result = random.choice(["орёл", "решка"])
+    if result == "орёл":
         user["balance"] += 3
-        text = f"🪙 Выпало {result} — победа! Ты получаешь +3 права любить сильнее ❤️"
+        text = "🪙 Орёл — победа! Ты получаешь +3 права любить сильнее ❤️"
     else:
         user["balance"] = max(0, user["balance"] - 10)
-        text = f"🪙 Выпало {result} — проигрыш. Ты теряешь 10 прав любить сильнее 💔"
+        text = "🪙 Решка — проигрыш. Ты теряешь 10 прав любить сильнее 💔"
     save_data()
-    await asyncio.sleep(3)
     await update.message.reply_text(f"{text}\nТеперь у тебя {user['balance']} прав на любить сильнее.")
 
 async def roulette(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = get_user(update.effective_user.id)
-    now = datetime.utcnow()
-    if user.get("last_roulette"):
-        last = datetime.fromisoformat(user["last_roulette"])
-        left = 10 - int((now - last).total_seconds())
-        if left > 0:
-            await update.message.reply_text(f"Тихо тихо куда ты летишь, жди💋\nДо конца КД осталось: {left} сек.")
-            return
-    user["last_roulette"] = now.isoformat()
-    save_data()
+    left = check_cooldown(user)
+    if left > 0:
+        await update.message.reply_text(f"Тихо тихо куда ты летишь, жди💋\nДо конца КД осталось: {left} сек.")
+        return
+    set_cooldown(user)
     n = random.randint(1, 10)
     if n % 2 == 0:
         user["balance"] += 3
