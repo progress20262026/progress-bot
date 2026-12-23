@@ -140,13 +140,11 @@ async def dice(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = get_user(update.effective_user.id)
     roll = random.randint(1, 6)
     if roll > 3:
-        reward = roll
-        user["balance"] += reward
-        result = f"🎲 Выпало {roll} — победа! Ты получаешь +{reward} поцелуев 💋"
+        user["balance"] += 3
+        result = f"🎲 Выпало {roll} — победа! Ты получаешь +3 поцелуя 💋"
     elif roll < 3:
-        loss = roll
-        user["balance"] = max(0, user["balance"] - loss)
-        result = f"🎲 Выпало {roll} — проигрыш. Ты теряешь {loss} поцелуев 💔"
+        user["balance"] = max(0, user["balance"] - 10)
+        result = f"🎲 Выпало {roll} — проигрыш. Ты теряешь 10 поцелуев 💔"
     else:
         result = "🎲 Выпало 3 — ничья. Ничего не меняется 🤝"
     await update.message.reply_text(
