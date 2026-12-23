@@ -141,20 +141,20 @@ async def compliment(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def balance(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = get_user(update.effective_user.id)
-    await update.message.reply_text(f"У тебя {user['balance']} поцелуев 💋")
+    await update.message.reply_text(f"У тебя {user['balance']} прав на любить сильнее ❤️")
 
 async def daily(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = get_user(update.effective_user.id)
     today = (datetime.utcnow() + timedelta(hours=4)).date().isoformat()
     if user.get("last_daily") == today:
-        await update.message.reply_text("Ты уже получал сегодняшний бонус 💋 Приходи завтра.")
+        await update.message.reply_text("Ты уже получал сегодняшний бонус ❤️ Приходи завтра.")
         return
     user["balance"] += 5
     user["last_daily"] = today
     save_data()
     await update.message.reply_text(
-        f"Ежедневный бонус: +5 поцелуев 💋\n"
-        f"Теперь у тебя {user['balance']} поцелуев."
+        f"Ежедневный бонус: +5 прав на любить сильнее ❤️\n"
+        f"Теперь у тебя {user['balance']} прав."
     )
 
 async def dice(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -168,28 +168,79 @@ async def dice(update: Update, context: ContextTypes.DEFAULT_TYPE):
             return
     user["last_dice"] = now.isoformat()
     save_data()
-
-    # Отправляем анимацию кубика
     dice_msg = await update.message.reply_dice(emoji="🎲")
     roll = dice_msg.dice.value
-
-    # Ждём, пока анимация закончится (примерно 3 секунды)
     await asyncio.sleep(3)
-
     if roll > 3:
         user["balance"] += 3
-        result = f"🎲 Выпало {roll} — победа! Ты получаешь +3 поцелуя 💋"
+        result = f"🎲 Выпало {roll} — победа! Ты получаешь +3 права любить сильнее ❤️"
     elif roll < 3:
         user["balance"] = max(0, user["balance"] - 10)
-        result = f"🎲 Выпало {roll} — проигрыш. Ты теряешь 10 поцелуев 💔"
+        result = f"🎲 Выпало {roll} — проигрыш. Ты теряешь 10 прав любить сильнее 💔"
     else:
         result = "🎲 Выпало 3 — ничья. Ничего не меняется 🤝"
-
     save_data()
-    await update.message.reply_text(
-        f"{result}\n"
-        f"Теперь у тебя {user['balance']} поцелуев."
+    await update.message.reply_text(f"{result}\nТеперь у тебя {user['balance']} прав на любить сильнее.")
+
+async def coin(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = get_user(update.effective_user.id)
+    now = datetime.utcnow()
+    if user.get("last_coin"):
+        last = datetime.fromisoformat(user["last_coin"])
+        left = 10 - int((now - last).total_seconds())
+        if left > 0:
+            await update.message.reply_text(f"Тихо тихо куда ты летишь, жди💋\nДо конца КД осталось: {left} сек.")
+            return
+    user["last_coin"] = now.isoformat()
+    save_data()
+    coin_msg = await update.message.reply_dice(emoji="🪙")
+    result = coin_msg.dice.value
+    if result >= 4:
+        user["balance"] += 3
+        text = f"🪙 Выпало {result} — победа! Ты получаешь +3 права любить сильнее ❤️"
+    else:
+        user["balance"] = max(0, user["balance"] - 10)
+        text = f"🪙 Выпало {result} — проигрыш. Ты теряешь 10 прав любить сильнее 💔"
+    save_data()
+    await asyncio.sleep(3)
+    await update.message.reply_text(f"{text}\nТеперь у тебя {user['balance']} прав на любить сильнее.")
+
+async def roulette(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = get_user(update.effective_user.id)
+    now = datetime.utcnow()
+    if user.get("last_roulette"):
+        last = datetime.fromisoformat(user["last_roulette"])
+        left = 10 - int((now - last).total_seconds())
+        if left > 0:
+            await update.message.reply_text(f"Тихо тихо куда ты летишь, жди💋\nДо конца КД осталось: {left} сек.")
+            return
+    user["last_roulette"] = now.isoformat()
+    save_data()
+    n = random.randint(1, 10)
+    if n % 2 == 0:
+        user["balance"] += 3
+        text = f"🎰 Рулетка: {n} — чётное! Ты получаешь +3 права любить сильнее ❤️"
+    else:
+        user["balance"] = max(0, user["balance"] - 10)
+        text = f"🎰 Рулетка: {n} — нечётное. Ты теряешь 10 прав любить сильнее 💔"
+    save_data()
+    await update.message.reply_text(f"{text}\nТеперь у тебя {user['balance']} прав на любить сильнее.")
+
+async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    text = (
+        "❤️ Команды бота:\n\n"
+        "/progress — проценты до 30 декабря\n"
+        "/together — сколько вы вместе\n"
+        "/kiss — первый поцелуй\n"
+        "/love — милая фраза\n"
+        "/compliment — комплимент\n"
+        "/balance — сколько прав\n"
+        "/daily — ежедневный бонус\n"
+        "/dice — кубик\n"
+        "/coin — монетка\n"
+        "/roulette — рулетка"
     )
+    await update.message.reply_text(text)
 
 def main():
     load_data()
@@ -203,6 +254,9 @@ def main():
     app.add_handler(CommandHandler("balance", balance))
     app.add_handler(CommandHandler("daily", daily))
     app.add_handler(CommandHandler("dice", dice))
+    app.add_handler(CommandHandler("coin", coin))
+    app.add_handler(CommandHandler("roulette", roulette))
+    app.add_handler(CommandHandler("help", help_cmd))
     app.run_polling()
 
 if __name__ == "__main__":
